@@ -4,7 +4,11 @@ Note that this may not work on previous versions of ubuntu since the way to crea
 
 **Note:** If you prefer, there's also a **script to execute the installation automatically** in the [jobsworth-installer project](https://github.com/frank-orellana/jobsworth-installer). The script basically executes all the steps described below and it also works on some older versions of ubuntu.
 
-# 0 INSTALLING VIRTUAL MACHINE
+## 0 INSTALLING VIRTUAL MACHINE
+You need a working ubuntu 15.04+ to install jobsworth following these instructions.
+<details>
+    <summary>Click here to watch detailed instructions for installing a VM</summary>
+
 These instructions were tested installing [jobsworth 5.0 beta 2](https://github.com/ari/jobsworth/releases/download/5.0b2/ROOT.war) on a Ubuntu Server 16.10 virtual machine running in Virtual Box on a Windows Host.
 Since Ubuntu Server does not have a visual interface (just command line), you will have to access the website from your host machine.
 You can do this in several ways, what I did was:
@@ -21,16 +25,24 @@ To install OpenSSH (if not installed already):
 ```bash
 sudo apt-get install openssh-server
 ```
-
+</details>
 
 # 1 INSTALL PRE-REQUISITES
 ## 1.1 First Install My SQL
-In ubuntu type
+Install MariaDB 10+ or MySql server 5.5+
+<details>
+    <summary>Click here for detailed instructions to install mysql on ubuntu</summary>
+
+In an ubuntu terminal type
 ```bash
 sudo apt-get update
 sudo apt-get install mariadb-server  #it can also be mysql-server
-#It will ask you to set the root password, remember it
+#It will ask you to set the root password, remember it. If it does not ask for a password, you will be able to access it using: "sudo mysql -u root" without a password
+```
+</details>
 
+### 1.1.1 Create a database for jobsworth
+```bash
 #Next let's create a new database and a user (in this step it will ask you for the password set before)
 mysql -u root -p
 ```
@@ -39,7 +51,7 @@ Now it will ask for the password you set before.
 The you need to create the database that will be used by jobsworth.
 
 Also we will create an user so we do not have to use root from the application.
-In this script the user will be `jw` with the password: `jobsworth`. (if you change this remember it because you will use it later)
+In this tutorial the user will be `jw` with the password: `jobsworth`. (if you change this remember it because you will use it later)
 ```mysql
 CREATE DATABASE jobsworth CHARACTER SET utf8 COLLATE utf8_unicode_ci;
 create user jw@localhost identified by 'jobsworth';
@@ -47,14 +59,23 @@ grant all privileges on jobsworth.* to jw@localhost with grant option;
 ```
 
 
-## 1.2 Install TOMCAT
-For tomcat we will neee to install the JDK
-### Java JDK
+## 1.2 Install Java JDK 8 and TOMCAT
+You need a working tomcat installation with a JDK 8 or above
+
+If you already have a working install of tomcat and some JDK 8 you can skip these steps, otherwise see the following:
+
+<details><summary>Installing JDK 8+ and Tomcat in ubuntu</summary>
+
+For tomcat we will need to install the JDK 8 or above
+
+### 1.2.1 Java JDK 1.8+
 ```bash
+# in debian you should do this first: echo deb http://http.debian.net/debian jessie-backports main >> /etc/apt/sources.list
 sudo apt-get install openjdk-8-jdk
 ```
 Then we will add a tomcat group and user (we will use this to run it as a service, so it's optional but recommended)
-### Tomcat User
+
+### 1.2.2 Create a Tomcat User
 ```bash
 sudo groupadd tomcat
 sudo useradd -s /bin/false -g tomcat -d /opt/tomcat tomcat
@@ -64,18 +85,18 @@ Recommended: add your linux user to the group:
 sudo usermod -a -G tomcat yourUserName
 ```
 
-### Download TOMCAT
-Now we will download the tomcat compressed file (This version worked for me without problems)
-```bash
-cd /tmp
-wget http://www-us.apache.org/dist/tomcat/tomcat-9/v9.0.0.M19/bin/apache-tomcat-9.0.0.M19.tar.gz
+### 1.2.3 Download TOMCAT
+Now we will download the tomcat compressed file
+```bash 
+wget http://archive.apache.org/dist/tomcat/tomcat-8/v8.5.15/bin/apache-tomcat-8.5.15.tar.gz
 ```
 Then extract the file into the tomcat installation directory
 ```bash
 sudo mkdir /opt/tomcat
-sudo tar xzvf apache-tomcat-9*tar.gz -C /opt/tomcat --strip-components=1
+sudo tar xzvf apache-tomcat-8*tar.gz -C /opt/tomcat --strip-components=1
 ```
-### Set tomcat folder permissions
+
+### 1.2.4 Set tomcat folder permissions
 Set the appropriate folder permissions, you could also add permissions for your user if you want
 ```bash
 cd /opt/tomcat
@@ -85,10 +106,10 @@ sudo chmod g+x conf
 sudo chown -R tomcat webapps/ work/ temp/ logs/
 sudo chmod 775 -R conf/ logs/ webapps/
 ```
-### Tomcat Service
+### 1.2.5 Configure Tomcat Service
 Now we will add the tomcat Service, in this step you will write the `tomcat.service` file
-Be sure to change the `JAVA_HOME` var to the one you installed. If you don't know which one is it
-Then execute the command `sudo update-java-alternatives -l` to get it
+Be sure to change the `JAVA_HOME` var to the one you installed. If you don't know which one is it, 
+then execute the command `sudo update-java-alternatives -l` to get it
 
 Lets edit the service file with the following command (you can use your preferred editor if you want instead of nano, as long as you have permissions)
 ```bash
@@ -128,7 +149,7 @@ Now We will reload the service daemon so it reads the file, start the service an
 ```sh
 sudo systemctl daemon-reload
 sudo systemctl start tomcat
-sudo systemctl status tomcat
+sudo systemctl status tomcat # This will show you the status of the service
 
 # If everything was ok, you can enable the service so it starts automatically
 sudo systemctl enable tomcat
@@ -175,10 +196,13 @@ The original third line was:
      allow="127\.\d+\.\d+\.\d+|::1|0:0:0:0:0:0:0:1" />
 ```
 </details>
+</details>
 
 # 2 INSTALL JOBSWORTH
 
-## 2.1 EDIT the context.xml file
+## 2.1 EDIT the tomcat context.xml file
+> Note: this assumes you installed tomcat in /opt/tomcat, and a mariadb/mysql on port 3306
+
 This is very important, in this step we will configure the database access for the application in the tomcat context.xml file
 Open the file to edit:
 ```sh
